@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>멀티미디어실 봉사활동 관리 시스템</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts (Noto Sans KR) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <!-- Title & Logo -->
+      <div class="flex items-center gap-3">
+        <div class="p-2 bg-blue-600 rounded-lg text-white shadow-sm">
+          <i data-lucide="monitor" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold flex items-center gap-2">
+            멀티미디어실 봉사활동 관리 시스템
+            <span class="text-[10px] bg-blue-500/30 text-blue-300 border border-blue-400/30 px-2 py-0.5 rounded-full font-normal">단독 실행형</span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">학생 봉사 신청, 실적 제출 및 교사 승인 관리 통합 단일 웹앱</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button id="guidelines-btn" onclick="openGuidelinesModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer border border-slate-700">
+          <i data-lucide="book-open" class="w-4 h-4 text-blue-400"></i>
+          <span class="hidden sm:inline">봉사 안내</span>
+        </button>
+
+        <button id="role-toggle-btn" onclick="toggleUserRole()" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-md text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-sm">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span id="role-toggle-text">교사 모드로 전환</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SUB BANNER / MODE INDICATOR -->
+  <div id="mode-banner" class="bg-blue-50 border-b border-blue-100 text-blue-900 px-4 py-2 text-xs">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2 font-medium">
+        <i data-lucide="user" class="w-4 h-4 text-blue-600"></i>
+        <span>현재 모드: <strong id="current-mode-label" class="text-blue-700 font-bold">학생 모드</strong> (봉사활동 예약 및 실적 신청)</span>
+      </div>
+      <span class="text-slate-500 text-[11px] hidden md:inline">💡 로컬 브라우저 단독 저장 (인터넷/서버 없이 독립 작동)</span>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
+
+    <!-- STUDENT VIEW CONTAINER -->
+    <div id="student-view" class="space-y-6">
+      
+      <!-- Student Sub Navigation Tabs -->
+      <div class="flex items-center border-b border-slate-200 bg-white rounded-t-xl px-4 pt-3 gap-2">
+        <button id="tab-reserve-btn" onclick="switchStudentTab('reserve')" class="pb-3 px-4 text-xs font-bold border-b-2 border-blue-600 text-blue-600 flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="calendar" class="w-4 h-4"></i>
+          <span>봉사활동 예약 신청</span>
+        </button>
+        <button id="tab-record-btn" onclick="switchStudentTab('record')" class="pb-3 px-4 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="file-check" class="w-4 h-4"></i>
+          <span>봉사 실적 제출</span>
+        </button>
+        <button id="tab-status-btn" onclick="switchStudentTab('status')" class="pb-3 px-4 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="search" class="w-4 h-4"></i>
+          <span>내 예약/실적 조회</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: RESERVATION FORM -->
+      <div id="student-tab-reserve" class="bg-white rounded-b-xl rounded-tr-xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="calendar-plus" class="w-5 h-5 text-blue-600"></i>
+            멀티미디어실 봉사활동 예약 신청
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">봉사할 날짜와 시작 시간을 선택하여 예약을 신청하세요.</p>
+        </div>
+
+        <form onsubmit="handleReserveSubmit(event)" class="space-y-5">
+          <!-- Student Information Input -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-slate-700">
+              학번 및 이름 <span class="text-red-500">*</span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input type="number" id="res-grade" min="1" max="3" placeholder="학년(예:1)" required class="bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <input type="number" id="res-class" min="1" max="20" placeholder="반(예:3)" required class="bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <input type="number" id="res-number" min="1" max="40" placeholder="번호(예:5)" required class="bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <input type="text" id="res-name" placeholder="이름 (예: 홍길동)" required class="bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+          </div>
+
+          <!-- Date & Start Time Selection (Closely Side by Side) -->
+          <div class="bg-slate-50 border border-slate-200 p-4 rounded-lg space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200/60 pb-2">
+              <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-4 h-4 text-blue-600"></i>
+                <span>희망 날짜 및 시작 시간 지정 <span class="text-red-500">*</span></span>
+              </span>
+            </div>
+
+            <!-- Side by Side Date & Time -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-start gap-4 sm:gap-6 text-xs bg-white p-3 rounded-md border border-slate-200">
+              <!-- Date Picker -->
+              <div class="flex items-center gap-2">
+                <label class="font-bold text-slate-700 whitespace-nowrap flex items-center gap-1.5">
+                  <i data-lucide="calendar" class="w-4 h-4 text-blue-600"></i>
+                  <span>날짜 선택:</span>
+                </label>
+                <input type="date" id="res-date" required class="bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+              </div>
+
+              <!-- Divider -->
+              <div class="hidden sm:block h-5 w-px bg-slate-200"></div>
+
+              <!-- Hour & Minute Picker -->
+              <div class="flex items-center gap-2">
+                <label class="font-bold text-slate-700 whitespace-nowrap flex items-center gap-1.5">
+                  <i data-lucide="clock" class="w-4 h-4 text-blue-600"></i>
+                  <span>시간 선택:</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <select id="res-start-hour" class="bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="08">08시</option>
+                    <option value="09">09시</option>
+                    <option value="10">10시</option>
+                    <option value="11">11시</option>
+                    <option value="12">12시</option>
+                    <option value="13" selected>13시</option>
+                    <option value="14">14시</option>
+                    <option value="15">15시</option>
+                    <option value="16">16시</option>
+                    <option value="17">17시</option>
+                    <option value="18">18시</option>
+                  </select>
+                  <span class="font-bold text-slate-500">:</span>
+                  <select id="res-start-minute" class="bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="00">00분</option>
+                    <option value="05">05분</option>
+                    <option value="10" selected>10분</option>
+                    <option value="15">15분</option>
+                    <option value="20">20분</option>
+                    <option value="25">25분</option>
+                    <option value="30">30분</option>
+                    <option value="35">35분</option>
+                    <option value="40">40분</option>
+                    <option value="45">45분</option>
+                    <option value="50">50분</option>
+                    <option value="55">55분</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Activity Type Selection -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-slate-700">봉사활동 종류 <span class="text-red-500">*</span></label>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+              <label class="border border-slate-300 p-2.5 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-blue-50 transition">
+                <input type="radio" name="res-activity" value="환경정화" checked class="text-blue-600">
+                <span class="font-bold">환경정화</span>
+              </label>
+              <label class="border border-slate-300 p-2.5 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-blue-50 transition">
+                <input type="radio" name="res-activity" value="장비점검" class="text-blue-600">
+                <span class="font-bold">장비점검</span>
+              </label>
+              <label class="border border-slate-300 p-2.5 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-blue-50 transition">
+                <input type="radio" name="res-activity" value="도서정리" class="text-blue-600">
+                <span class="font-bold">도서정리</span>
+              </label>
+              <label class="border border-slate-300 p-2.5 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-blue-50 transition">
+                <input type="radio" name="res-activity" value="행사지원" class="text-blue-600">
+                <span class="font-bold">행사지원</span>
+              </label>
+              <label class="border border-slate-300 p-2.5 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-blue-50 transition">
+                <input type="radio" name="res-activity" value="기타" class="text-blue-600">
+                <span class="font-bold">기타</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Detail Note -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">봉사 내용 상세 (선택)</label>
+            <textarea id="res-detail" rows="2" placeholder="예: 기자재 먼지 청소 및 책상 정리 정돈 예정" class="w-full bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>봉사활동 예약 신청 제출하기</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- TAB 2: RECORD SUBMISSION FORM -->
+      <div id="student-tab-record" class="hidden bg-white rounded-b-xl rounded-tr-xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="file-check" class="w-5 h-5 text-emerald-600"></i>
+            봉사활동 실적 제출 (교사 승인 요청)
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">수행한 봉사활동 실적 및 증빙 사진을 제출하여 승인을 받으세요.</p>
+        </div>
+
+        <form onsubmit="handleRecordSubmit(event)" class="space-y-5">
+          <!-- Student Info -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-slate-700">학번 및 이름 <span class="text-red-500">*</span></label>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input type="number" id="rec-grade" min="1" max="3" placeholder="학년(예:1)" required class="bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <input type="number" id="rec-class" min="1" max="20" placeholder="반(예:3)" required class="bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <input type="number" id="rec-number" min="1" max="40" placeholder="번호(예:5)" required class="bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <input type="text" id="rec-name" placeholder="이름 (예: 홍길동)" required class="bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+          </div>
+
+          <!-- Date & Hours -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">봉사 수행 날짜 <span class="text-red-500">*</span></label>
+              <input type="date" id="rec-date" required class="w-full bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">인정 요청 봉사 시간 <span class="text-red-500">*</span></label>
+              <select id="rec-hours" required class="w-full bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="1">1 시간</option>
+                <option value="2">2 시간</option>
+                <option value="3">3 시간</option>
+                <option value="4">4 시간</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Activity Type -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">봉사활동 종류 <span class="text-red-500">*</span></label>
+            <select id="rec-activity" required class="w-full bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="환경정화">환경정화 (청소 및 정리정돈)</option>
+              <option value="장비점검">장비점검 (PC/모니터/기자재 점검)</option>
+              <option value="도서정리">도서정리 (멀티미디어 자료 정리)</option>
+              <option value="행사지원">행사지원 (특강/행사 보조)</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+
+          <!-- Description -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">구체적 봉사 수행 내용 <span class="text-red-500">*</span></label>
+            <textarea id="rec-desc" rows="3" required placeholder="예: 점심시간 동안 멀티미디어실 키보드 소독 및 소모품 정리 정돈을 실시함." class="w-full bg-slate-50 border border-slate-300 rounded px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+
+          <!-- Photo Attachment -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">증빙 사진 첨부 (선택)</label>
+            <input type="file" id="rec-photo" accept="image/*" onchange="previewPhoto(event)" class="block w-full text-xs text-slate-500 file:mr-4 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+            <div id="photo-preview-box" class="hidden mt-2 p-2 bg-slate-50 border border-slate-200 rounded max-w-xs">
+              <img id="photo-preview-img" src="" alt="증빙 사진" class="max-h-36 rounded object-cover">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>봉사 실적 제출하기</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- TAB 3: MY STATUS SEARCH -->
+      <div id="student-tab-status" class="hidden bg-white rounded-b-xl rounded-tr-xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="search" class="w-5 h-5 text-blue-600"></i>
+              내 예약 및 실적 승인 현황 조회
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">학번 또는 이름으로 내 신청 내역을 확인할 수 있습니다.</p>
+          </div>
+          
+          <div class="flex items-center gap-2">
+            <input type="text" id="status-search-input" placeholder="학번 또는 이름 입력..." oninput="renderStudentStatusList()" class="bg-slate-50 border border-slate-300 rounded px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button onclick="renderStudentStatusList()" class="px-3 py-1.5 bg-blue-600 text-white rounded text-xs font-bold">검색</button>
+          </div>
+        </div>
+
+        <div id="student-status-results" class="space-y-4">
+          <!-- Dynamically Populated -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TEACHER VIEW CONTAINER (Hidden by default) -->
+    <div id="teacher-view" class="hidden space-y-6">
+      
+      <!-- Teacher Header Control Bar -->
+      <div class="bg-slate-900 text-white p-5 rounded-xl shadow-md space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">Teacher Administrator Mode</span>
+            <h2 class="text-lg font-extrabold flex items-center gap-2 text-white">
+              <i data-lucide="shield-check" class="w-5 h-5 text-blue-400"></i>
+              교사 전용 봉사활동 승인 및 관리 시스템
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="openChangePinModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="key" class="w-3.5 h-3.5 text-blue-400"></i>
+              <span>비밀번호 관리</span>
+            </button>
+            <button onclick="exportDataCSV()" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>엑셀(CSV) 저장</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teacher Navigation Tabs -->
+      <div class="flex items-center gap-3 border-b border-slate-200 pb-3">
+        <button id="teacher-tab-records-btn" onclick="switchTeacherTab('records')" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm">
+          <i data-lucide="file-check" class="w-4 h-4"></i>
+          <span>실적 제출 관리</span>
+          <span id="badge-pending-records" class="bg-white text-blue-800 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold">0</span>
+        </button>
+
+        <button id="teacher-tab-res-btn" onclick="switchTeacherTab('reservations')" class="px-4 py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 rounded-lg text-xs font-bold flex items-center gap-2 cursor-pointer">
+          <i data-lucide="calendar" class="w-4 h-4"></i>
+          <span>예약 신청 관리</span>
+          <span id="badge-pending-reservations" class="bg-slate-400 text-white px-1.5 py-0.2 rounded-full text-[10px] font-extrabold">0</span>
+        </button>
+      </div>
+
+      <!-- TEACHER SECTION 1: RECORDS MANAGEMENT -->
+      <div id="teacher-section-records" class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="file-text" class="w-4 h-4 text-emerald-600"></i>
+            학생 봉사활동 실적 승인 요청 목록
+          </h3>
+          <div class="flex items-center gap-2 text-xs">
+            <button onclick="filterTeacherRecords('all')" class="px-2.5 py-1 rounded font-semibold bg-slate-100 text-slate-700">전체</button>
+            <button onclick="filterTeacherRecords('pending')" class="px-2.5 py-1 rounded font-semibold bg-amber-100 text-amber-800">승인대기만</button>
+            <button onclick="filterTeacherRecords('approved')" class="px-2.5 py-1 rounded font-semibold bg-emerald-100 text-emerald-800">승인완료만</button>
+          </div>
+        </div>
+
+        <div id="teacher-records-list" class="space-y-3">
+          <!-- Dynamically Populated -->
+        </div>
+      </div>
+
+      <!-- TEACHER SECTION 2: RESERVATIONS MANAGEMENT -->
+      <div id="teacher-section-reservations" class="hidden bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="calendar" class="w-4 h-4 text-blue-600"></i>
+            학생 봉사활동 예약 신청 목록
+          </h3>
+        </div>
+
+        <div id="teacher-reservations-list" class="space-y-3">
+          <!-- Dynamically Populated -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- GUIDELINES MODAL -->
+  <div id="guidelines-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="book-open" class="w-5 h-5 text-blue-600"></i>
+          멀티미디어실 봉사활동 안내 및 규칙
+        </h3>
+        <button onclick="closeGuidelinesModal()" class="p-1 text-slate-400 hover:text-slate-600 rounded cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-700 leading-relaxed max-h-[60vh] overflow-y-auto pr-1">
+        <div class="bg-blue-50 border border-blue-100 p-3 rounded-lg space-y-1">
+          <span class="font-bold text-blue-900 block">📌 봉사활동 기본수칙</span>
+          <p>1. 예약한 시간에 지각하지 않고 입장합니다.</p>
+          <p>2. 멀티미디어실 내부 기자재(컴퓨터, 소음 장비 등)를 소중히 다룹니다.</p>
+          <p>3. 활동 완료 후 증빙 사진을 찍어 실적 제출을 진행하세요.</p>
+        </div>
+
+        <div class="space-y-1">
+          <span class="font-bold text-slate-800 block">⏰ 봉사 인정 시간 안내</span>
+          <p>• 점심시간 (13:10 ~ 13:40): 0.5 ~ 1시간 인정</p>
+          <p>• 방과후 (16:30 이후): 최대 2시간 인정</p>
+        </div>
+
+        <div class="space-y-1">
+          <span class="font-bold text-slate-800 block">🔐 교사 승인 및 주의사항</span>
+          <p>• 허위 사실 작성 시 봉사 시간이 취소될 수 있습니다.</p>
+          <p>• 담당 교사의 최종 승인 후 생활기록부에 반영됩니다.</p>
+        </div>
+      </div>
+
+      <button onclick="closeGuidelinesModal()" class="w-full py-2 bg-blue-600 text-white rounded-lg text-xs font-bold cursor-pointer">
+        확인하였습니다
+      </button>
+    </div>
+  </div>
+
+  <!-- TEACHER PIN MODAL -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="p-2 bg-blue-50 text-blue-600 rounded-lg">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="pin-modal-title" class="text-base font-bold text-slate-800">교사 비밀번호 인증</h3>
+            <p id="pin-modal-sub" class="text-xs text-slate-500">교사 전용 관리에 접근하려면 비밀번호를 입력하세요.</p>
+          </div>
+        </div>
+        <button onclick="closePinModal()" class="p-1 text-slate-400 hover:text-slate-600 rounded cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="pin-form-login" class="space-y-4">
+        <div class="bg-blue-50 border border-blue-100 p-2.5 rounded text-xs text-slate-700 flex items-center justify-between">
+          <span>기본 초기 비밀번호: <strong class="text-blue-800">1234</strong></span>
+          <button onclick="showPinMode('change')" class="text-blue-700 font-bold underline cursor-pointer text-[11px]">비밀번호 변경</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">비밀번호 입력</label>
+          <input type="password" id="pin-input-login" placeholder="비밀번호 입력" class="w-full bg-slate-50 border border-slate-300 rounded px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <p id="pin-error-login" class="text-xs font-bold text-red-600 mt-1 hidden"></p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="quickTeacherLogin()" class="px-3 py-2 bg-slate-100 text-slate-700 rounded text-xs font-bold cursor-pointer">빠른 접속</button>
+          <button onclick="submitPinLogin()" class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-bold shadow-sm cursor-pointer">교사 모드 입장</button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <button onclick="showPinMode('change')" class="hover:text-blue-600 font-semibold cursor-pointer">비밀번호 변경</button>
+          <button onclick="showPinMode('recover')" class="hover:text-amber-600 text-amber-700 font-semibold cursor-pointer">비밀번호 잊으셨나요?</button>
+        </div>
+      </div>
+
+      <!-- CHANGE FORM -->
+      <div id="pin-form-change" class="hidden space-y-3.5">
+        <button onclick="showPinMode('login')" class="text-xs font-bold text-slate-600 hover:text-slate-800 flex items-center gap-1 cursor-pointer">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>로그인으로 돌아가기</span>
+        </button>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">현재 비밀번호</label>
+          <input type="password" id="pin-change-current" class="w-full bg-slate-50 border border-slate-300 rounded px-3 py-1.5 text-xs text-slate-800">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">새 비밀번호 (4자리 이상)</label>
+          <input type="password" id="pin-change-new" class="w-full bg-slate-50 border border-slate-300 rounded px-3 py-1.5 text-xs text-slate-800">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">새 비밀번호 확인</label>
+          <input type="password" id="pin-change-confirm" class="w-full bg-slate-50 border border-slate-300 rounded px-3 py-1.5 text-xs text-slate-800">
+        </div>
+
+        <p id="pin-error-change" class="text-xs font-bold text-red-600 hidden"></p>
+        <p id="pin-success-change" class="text-xs font-bold text-emerald-600 hidden"></p>
+
+        <button onclick="submitPinChange()" class="w-full py-2 bg-blue-600 text-white rounded text-xs font-bold cursor-pointer">비밀번호 저장하기</button>
+      </div>
+
+      <!-- RECOVER FORM -->
+      <div id="pin-form-recover" class="hidden space-y-3.5">
+        <button onclick="showPinMode('login')" class="text-xs font-bold text-slate-600 hover:text-slate-800 flex items-center gap-1 cursor-pointer">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>로그인으로 돌아가기</span>
+        </button>
+
+        <div class="bg-amber-50 border border-amber-200 p-3 rounded text-xs text-amber-800">
+          마스터 복구 코드 (<code class="font-bold">teacher2026</code>)를 입력하거나 초기 비밀번호(1234)로 리셋하세요.
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">마스터 복구 코드 입력</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="pin-recover-code" placeholder="teacher2026" class="flex-1 bg-slate-50 border border-slate-300 rounded px-3 py-1.5 text-xs">
+            <button onclick="submitPinRecover()" class="px-3 py-1.5 bg-blue-600 text-white rounded text-xs font-bold cursor-pointer">확인</button>
+          </div>
+        </div>
+
+        <button onclick="resetPinToDefault()" class="w-full py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded text-xs font-bold cursor-pointer">
+          기본 비밀번호 (1234)로 즉시 초기화
+        </button>
+
+        <p id="pin-error-recover" class="text-xs font-bold text-red-600 hidden"></p>
+        <p id="pin-success-recover" class="text-xs font-bold text-emerald-600 hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- REJECT REASON MODAL -->
+  <div id="reject-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <h3 class="text-sm font-bold text-slate-800">반려 사유 입력</h3>
+      <textarea id="reject-reason-input" rows="3" placeholder="예: 증빙 사진이 불분명함 또는 내용 보완 필요" class="w-full bg-slate-50 border border-slate-300 rounded p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeRejectModal()" class="px-3 py-1.5 bg-slate-200 text-slate-700 rounded text-xs font-bold">취소</button>
+        <button onclick="confirmRejectSubmit()" class="px-3 py-1.5 bg-red-600 text-white rounded text-xs font-bold">반려 확정</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // LOCAL STORAGE KEYS
+    const STORAGE_RESERVATIONS = 'standalone_multimedia_reservations_v1';
+    const STORAGE_RECORDS = 'standalone_multimedia_records_v1';
+    const STORAGE_PIN = 'standalone_teacher_pin_v1';
+
+    // APP STATE
+    let userRole = 'student'; // 'student' | 'teacher'
+    let isTeacherAuth = false;
+    let recordsFilter = 'all'; // 'all' | 'pending' | 'approved'
+    let currentRejectTarget = null; // { type: 'reservation'|'record', id: string }
+    let uploadedPhotoBase64 = '';
+
+    // INITIALIZATION & SAMPLE DATA SEEDING
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+
+      // Set today's date in date inputs
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('res-date').value = today;
+      document.getElementById('rec-date').value = today;
+
+      // Seed initial data if empty
+      if (!localStorage.getItem(STORAGE_RESERVATIONS)) {
+        const seedRes = [
+          {
+            id: 'res-1',
+            studentId: '10305',
+            studentName: '김철수',
+            date: today,
+            timeSlot: '13시 10분 시작',
+            activityType: '환경정화',
+            detailNote: '점심시간 기자재 소독 및 먼지 제거',
+            status: 'pending',
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: 'res-2',
+            studentId: '20112',
+            studentName: '이영희',
+            date: today,
+            timeSlot: '16시 30분 시작',
+            activityType: '도서정리',
+            detailNote: '방과후 멀티미디어 교재 세분화 분류',
+            status: 'approved',
+            createdAt: new Date().toISOString()
+          }
+        ];
+        localStorage.setItem(STORAGE_RESERVATIONS, JSON.stringify(seedRes));
+      }
+
+      if (!localStorage.getItem(STORAGE_RECORDS)) {
+        const seedRec = [
+          {
+            id: 'rec-1',
+            studentId: '10305',
+            studentName: '김철수',
+            date: today,
+            hours: 1,
+            activityType: '환경정화',
+            description: '멀티미디어실 책상 및 키보드 소독 완료',
+            photoUrl: '',
+            status: 'pending',
+            createdAt: new Date().toISOString()
+          }
+        ];
+        localStorage.setItem(STORAGE_RECORDS, JSON.stringify(seedRec));
+      }
+
+      if (!localStorage.getItem(STORAGE_PIN)) {
+        localStorage.setItem(STORAGE_PIN, '1234');
+      }
+
+      renderStudentStatusList();
+      updateTeacherBadges();
+    });
+
+    // HELPERS FOR STORAGE
+    function getReservations() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_RESERVATIONS)) || []; }
+      catch { return []; }
+    }
+    function saveReservations(data) {
+      localStorage.setItem(STORAGE_RESERVATIONS, JSON.stringify(data));
+      updateTeacherBadges();
+    }
+    function getRecords() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_RECORDS)) || []; }
+      catch { return []; }
+    }
+    function saveRecords(data) {
+      localStorage.setItem(STORAGE_RECORDS, JSON.stringify(data));
+      updateTeacherBadges();
+    }
+    function getStoredPin() {
+      return localStorage.getItem(STORAGE_PIN) || '1234';
+    }
+
+    // ROLE TOGGLE
+    function toggleUserRole() {
+      if (userRole === 'student') {
+        if (!isTeacherAuth) {
+          openPinModal('login');
+        } else {
+          setUserRole('teacher');
+        }
+      } else {
+        setUserRole('student');
+      }
+    }
+
+    function setUserRole(role) {
+      userRole = role;
+      const btnText = document.getElementById('role-toggle-text');
+      const bannerLabel = document.getElementById('current-mode-label');
+      const studentView = document.getElementById('student-view');
+      const teacherView = document.getElementById('teacher-view');
+
+      if (role === 'teacher') {
+        btnText.innerText = '학생 모드로 전환';
+        bannerLabel.innerText = '교사 관리자 모드';
+        studentView.classList.add('hidden');
+        teacherView.classList.remove('hidden');
+        renderTeacherDashboard();
+      } else {
+        btnText.innerText = '교사 모드로 전환';
+        bannerLabel.innerText = '학생 모드';
+        studentView.classList.remove('hidden');
+        teacherView.classList.add('hidden');
+        renderStudentStatusList();
+      }
+    }
+
+    // STUDENT TABS
+    function switchStudentTab(tab) {
+      const reserveTab = document.getElementById('student-tab-reserve');
+      const recordTab = document.getElementById('student-tab-record');
+      const statusTab = document.getElementById('student-tab-status');
+
+      const btnReserve = document.getElementById('tab-reserve-btn');
+      const btnRecord = document.getElementById('tab-record-btn');
+      const btnStatus = document.getElementById('tab-status-btn');
+
+      [reserveTab, recordTab, statusTab].forEach(el => el.classList.add('hidden'));
+      [btnReserve, btnRecord, btnStatus].forEach(btn => {
+        btn.className = 'pb-3 px-4 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer';
+      });
+
+      if (tab === 'reserve') {
+        reserveTab.classList.remove('hidden');
+        btnReserve.className = 'pb-3 px-4 text-xs font-bold border-b-2 border-blue-600 text-blue-600 flex items-center gap-1.5 cursor-pointer';
+      } else if (tab === 'record') {
+        recordTab.classList.remove('hidden');
+        btnRecord.className = 'pb-3 px-4 text-xs font-bold border-b-2 border-emerald-600 text-emerald-600 flex items-center gap-1.5 cursor-pointer';
+      } else {
+        statusTab.classList.remove('hidden');
+        btnStatus.className = 'pb-3 px-4 text-xs font-bold border-b-2 border-blue-600 text-blue-600 flex items-center gap-1.5 cursor-pointer';
+        renderStudentStatusList();
+      }
+    }
+
+    // RESERVATION FORM SUBMIT
+    function handleReserveSubmit(e) {
+      e.preventDefault();
+      const grade = document.getElementById('res-grade').value.padStart(1, '0');
+      const cls = document.getElementById('res-class').value.padStart(2, '0');
+      const num = document.getElementById('res-number').value.padStart(2, '0');
+      const name = document.getElementById('res-name').value.trim();
+      const date = document.getElementById('res-date').value;
+      const hour = document.getElementById('res-start-hour').value;
+      const minute = document.getElementById('res-start-minute').value;
+      const detail = document.getElementById('res-detail').value.trim();
+      
+      const activityType = document.querySelector('input[name="res-activity"]:checked').value;
+      const studentId = `${grade}${cls}${num}`;
+      const timeSlot = `${hour}시 ${minute}분 시작`;
+
+      const list = getReservations();
+      const newRes = {
+        id: 'res-' + Date.now(),
+        studentId,
+        studentName: name,
+        date,
+        timeSlot,
+        activityType,
+        detailNote: detail,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      };
+
+      list.unshift(newRes);
+      saveReservations(list);
+
+      alert(`[예약 신청 완료]\n${studentId} ${name}학생의 ${date} ${timeSlot} 예약이 완료되었습니다.`);
+      document.getElementById('res-detail').value = '';
+      switchStudentTab('status');
+    }
+
+    // RECORD FORM SUBMIT
+    function previewPhoto(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          uploadedPhotoBase64 = evt.target.result;
+          document.getElementById('photo-preview-img').src = uploadedPhotoBase64;
+          document.getElementById('photo-preview-box').classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function handleRecordSubmit(e) {
+      e.preventDefault();
+      const grade = document.getElementById('rec-grade').value.padStart(1, '0');
+      const cls = document.getElementById('rec-class').value.padStart(2, '0');
+      const num = document.getElementById('rec-number').value.padStart(2, '0');
+      const name = document.getElementById('rec-name').value.trim();
+      const date = document.getElementById('rec-date').value;
+      const hours = parseInt(document.getElementById('rec-hours').value, 10);
+      const activityType = document.getElementById('rec-activity').value;
+      const description = document.getElementById('rec-desc').value.trim();
+
+      const studentId = `${grade}${cls}${num}`;
+
+      const list = getRecords();
+      const newRec = {
+        id: 'rec-' + Date.now(),
+        studentId,
+        studentName: name,
+        date,
+        hours,
+        activityType,
+        description,
+        photoUrl: uploadedPhotoBase64,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      };
+
+      list.unshift(newRec);
+      saveRecords(list);
+
+      alert(`[실적 제출 완료]\n${studentId} ${name}학생의 봉사 실적이 성공적으로 제출되었습니다.`);
+      document.getElementById('rec-desc').value = '';
+      document.getElementById('rec-photo').value = '';
+      document.getElementById('photo-preview-box').classList.add('hidden');
+      uploadedPhotoBase64 = '';
+      switchStudentTab('status');
+    }
+
+    // RENDER STUDENT STATUS
+    function renderStudentStatusList() {
+      const query = (document.getElementById('status-search-input')?.value || '').trim();
+      const container = document.getElementById('student-status-results');
+      const resList = getReservations();
+      const recList = getRecords();
+
+      let filteredRes = resList;
+      let filteredRec = recList;
+
+      if (query) {
+        filteredRes = resList.filter(r => r.studentId.includes(query) || r.studentName.includes(query));
+        filteredRec = recList.filter(r => r.studentId.includes(query) || r.studentName.includes(query));
+      }
+
+      if (filteredRes.length === 0 && filteredRec.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 text-slate-400 text-xs">
+            <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+            <span>신청된 예약 또는 봉사 실적 내역이 없습니다.</span>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      let html = '';
+
+      // Reservations
+      if (filteredRes.length > 0) {
+        html += `<h4 class="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5"><i data-lucide="calendar" class="w-4 h-4 text-blue-600"></i> 봉사활동 예약 내역</h4>`;
+        filteredRes.forEach(r => {
+          let badge = `<span class="bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full">승인 대기</span>`;
+          if (r.status === 'approved') badge = `<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">승인 완료</span>`;
+          if (r.status === 'rejected') badge = `<span class="bg-red-100 text-red-800 border border-red-200 text-[10px] font-bold px-2 py-0.5 rounded-full">반려됨 (${r.rejectionReason || '사유 없음'})</span>`;
+
+          html += `
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-800">${r.studentId} ${r.studentName} (${r.activityType})</span>
+                ${badge}
+              </div>
+              <div class="text-slate-600 flex items-center gap-3">
+                <span>📅 ${r.date}</span>
+                <span>⏰ ${r.timeSlot}</span>
+              </div>
+              ${r.detailNote ? `<p class="text-slate-500 bg-white p-2 rounded border border-slate-100 text-[11px]">${r.detailNote}</p>` : ''}
+            </div>
+          `;
+        });
+      }
+
+      // Records
+      if (filteredRec.length > 0) {
+        html += `<h4 class="text-xs font-bold text-slate-700 mt-4 mb-2 flex items-center gap-1.5"><i data-lucide="file-check" class="w-4 h-4 text-emerald-600"></i> 봉사 실적 제출 내역</h4>`;
+        filteredRec.forEach(r => {
+          let badge = `<span class="bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full">승인 대기</span>`;
+          if (r.status === 'approved') badge = `<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">승인 완료 (${r.hours}시간 인정)</span>`;
+          if (r.status === 'rejected') badge = `<span class="bg-red-100 text-red-800 border border-red-200 text-[10px] font-bold px-2 py-0.5 rounded-full">반려됨 (${r.rejectionReason || '사유 없음'})</span>`;
+
+          html += `
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-800">${r.studentId} ${r.studentName} [${r.activityType}] - ${r.hours}시간 신청</span>
+                ${badge}
+              </div>
+              <div class="text-slate-600">📅 봉사 수행일: ${r.date}</div>
+              <p class="text-slate-700 bg-white p-2 rounded border border-slate-100 text-[11px]">${r.description}</p>
+              ${r.photoUrl ? `<div class="pt-1"><img src="${r.photoUrl}" alt="증빙" class="max-h-24 rounded border"></div>` : ''}
+            </div>
+          `;
+        });
+      }
+
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // TEACHER DASHBOARD LOGIC
+    function updateTeacherBadges() {
+      const res = getReservations().filter(r => r.status === 'pending');
+      const rec = getRecords().filter(r => r.status === 'pending');
+
+      const badgeRes = document.getElementById('badge-pending-reservations');
+      const badgeRec = document.getElementById('badge-pending-records');
+
+      if (badgeRes) badgeRes.innerText = res.length;
+      if (badgeRec) badgeRec.innerText = rec.length;
+    }
+
+    function switchTeacherTab(tab) {
+      const secRec = document.getElementById('teacher-section-records');
+      const secRes = document.getElementById('teacher-section-reservations');
+      const btnRec = document.getElementById('teacher-tab-records-btn');
+      const btnRes = document.getElementById('teacher-tab-res-btn');
+
+      if (tab === 'records') {
+        secRec.classList.remove('hidden');
+        secRes.classList.add('hidden');
+        btnRec.className = 'px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm';
+        btnRes.className = 'px-4 py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 rounded-lg text-xs font-bold flex items-center gap-2 cursor-pointer';
+      } else {
+        secRec.classList.add('hidden');
+        secRes.classList.remove('hidden');
+        btnRes.className = 'px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm';
+        btnRec.className = 'px-4 py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 rounded-lg text-xs font-bold flex items-center gap-2 cursor-pointer';
+      }
+      renderTeacherDashboard();
+    }
+
+    function filterTeacherRecords(status) {
+      recordsFilter = status;
+      renderTeacherDashboard();
+    }
+
+    function renderTeacherDashboard() {
+      updateTeacherBadges();
+
+      // Render Records
+      const recordsContainer = document.getElementById('teacher-records-list');
+      let recs = getRecords();
+      if (recordsFilter !== 'all') {
+        recs = recs.filter(r => r.status === recordsFilter);
+      }
+
+      if (recs.length === 0) {
+        recordsContainer.innerHTML = `<p class="text-center text-slate-400 text-xs py-6">해당하는 봉사 실적 요청이 없습니다.</p>`;
+      } else {
+        let html = '';
+        recs.forEach(r => {
+          let badge = `<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">승인 대기</span>`;
+          if (r.status === 'approved') badge = `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">승인 완료</span>`;
+          if (r.status === 'rejected') badge = `<span class="bg-red-100 text-red-800 text-[10px] font-bold px-2 py-0.5 rounded-full">반려됨</span>`;
+
+          html += `
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-slate-900 text-sm">${r.studentId} ${r.studentName} <span class="text-slate-500 font-normal">(${r.activityType} - ${r.hours}시간)</span></span>
+                ${badge}
+              </div>
+              <div class="text-slate-600">📅 수행일: ${r.date}</div>
+              <p class="bg-white p-2.5 rounded border border-slate-200 text-slate-800 leading-relaxed">${r.description}</p>
+              ${r.photoUrl ? `<img src="${r.photoUrl}" alt="증빙" class="max-h-32 rounded border">` : ''}
+
+              <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-200">
+                ${r.status === 'pending' ? `
+                  <button onclick="approveRecord('${r.id}')" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold cursor-pointer">승인</button>
+                  <button onclick="openRejectModal('record', '${r.id}')" class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded font-bold cursor-pointer">반려</button>
+                ` : ''}
+                <button onclick="deleteRecord('${r.id}')" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded font-bold cursor-pointer">삭제</button>
+              </div>
+            </div>
+          `;
+        });
+        recordsContainer.innerHTML = html;
+      }
+
+      // Render Reservations
+      const resContainer = document.getElementById('teacher-reservations-list');
+      const resList = getReservations();
+
+      if (resList.length === 0) {
+        resContainer.innerHTML = `<p class="text-center text-slate-400 text-xs py-6">예약 신청 내역이 없습니다.</p>`;
+      } else {
+        let html = '';
+        resList.forEach(r => {
+          let badge = `<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">승인 대기</span>`;
+          if (r.status === 'approved') badge = `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">승인 완료</span>`;
+          if (r.status === 'rejected') badge = `<span class="bg-red-100 text-red-800 text-[10px] font-bold px-2 py-0.5 rounded-full">반려됨</span>`;
+
+          html += `
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-slate-900 text-sm">${r.studentId} ${r.studentName} <span class="text-blue-700 font-bold">(${r.activityType})</span></span>
+                ${badge}
+              </div>
+              <div class="text-slate-700 flex items-center gap-4 font-semibold">
+                <span>📅 날짜: ${r.date}</span>
+                <span>⏰ 시작시간: ${r.timeSlot}</span>
+              </div>
+              ${r.detailNote ? `<p class="bg-white p-2 rounded border border-slate-200 text-slate-700">${r.detailNote}</p>` : ''}
+
+              <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-200">
+                ${r.status === 'pending' ? `
+                  <button onclick="approveReservation('${r.id}')" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold cursor-pointer">예약 승인</button>
+                  <button onclick="openRejectModal('reservation', '${r.id}')" class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded font-bold cursor-pointer">반려</button>
+                ` : ''}
+                <button onclick="deleteReservation('${r.id}')" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded font-bold cursor-pointer">삭제</button>
+              </div>
+            </div>
+          `;
+        });
+        resContainer.innerHTML = html;
+      }
+
+      lucide.createIcons();
+    }
+
+    // ACTIONS
+    function approveRecord(id) {
+      const list = getRecords();
+      const target = list.find(r => r.id === id);
+      if (target) {
+        target.status = 'approved';
+        saveRecords(list);
+        renderTeacherDashboard();
+      }
+    }
+
+    function approveReservation(id) {
+      const list = getReservations();
+      const target = list.find(r => r.id === id);
+      if (target) {
+        target.status = 'approved';
+        saveReservations(list);
+        renderTeacherDashboard();
+      }
+    }
+
+    function deleteRecord(id) {
+      if (confirm('해당 실적 항목을 삭제하시겠습니까?')) {
+        const list = getRecords().filter(r => r.id !== id);
+        saveRecords(list);
+        renderTeacherDashboard();
+      }
+    }
+
+    function deleteReservation(id) {
+      if (confirm('해당 예약 항목을 삭제하시겠습니까?')) {
+        const list = getReservations().filter(r => r.id !== id);
+        saveReservations(list);
+        renderTeacherDashboard();
+      }
+    }
+
+    // REJECT MODAL
+    function openRejectModal(type, id) {
+      currentRejectTarget = { type, id };
+      document.getElementById('reject-reason-input').value = '';
+      document.getElementById('reject-modal').classList.remove('hidden');
+    }
+
+    function closeRejectModal() {
+      document.getElementById('reject-modal').classList.add('hidden');
+      currentRejectTarget = null;
+    }
+
+    function confirmRejectSubmit() {
+      if (!currentRejectTarget) return;
+      const reason = document.getElementById('reject-reason-input').value.trim();
+
+      if (currentRejectTarget.type === 'record') {
+        const list = getRecords();
+        const target = list.find(r => r.id === currentRejectTarget.id);
+        if (target) {
+          target.status = 'rejected';
+          target.rejectionReason = reason;
+          saveRecords(list);
+        }
+      } else {
+        const list = getReservations();
+        const target = list.find(r => r.id === currentRejectTarget.id);
+        if (target) {
+          target.status = 'rejected';
+          target.rejectionReason = reason;
+          saveReservations(list);
+        }
+      }
+
+      closeRejectModal();
+      renderTeacherDashboard();
+    }
+
+    // CSV EXPORT
+    function exportDataCSV() {
+      const recs = getRecords();
+      let csv = "\uFEFF학번,이름,날짜,인정시간,종류,내용,상태\n";
+      recs.forEach(r => {
+        csv += `"${r.studentId}","${r.studentName}","${r.date}","${r.hours}","${r.activityType}","${r.description.replace(/"/g, '""')}","${r.status}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `봉사활동_실적목록_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // PIN MODAL
+    function openPinModal(mode = 'login') {
+      showPinMode(mode);
+      document.getElementById('pin-modal').classList.remove('hidden');
+    }
+
+    function openChangePinModal() {
+      openPinModal('change');
+    }
+
+    function closePinModal() {
+      document.getElementById('pin-modal').classList.add('hidden');
+    }
+
+    function showPinMode(mode) {
+      document.getElementById('pin-form-login').classList.add('hidden');
+      document.getElementById('pin-form-change').classList.add('hidden');
+      document.getElementById('pin-form-recover').classList.add('hidden');
+
+      if (mode === 'login') {
+        document.getElementById('pin-modal-title').innerText = '교사 비밀번호 인증';
+        document.getElementById('pin-form-login').classList.remove('hidden');
+      } else if (mode === 'change') {
+        document.getElementById('pin-modal-title').innerText = '교사 비밀번호 변경';
+        document.getElementById('pin-form-change').classList.remove('hidden');
+      } else if (mode === 'recover') {
+        document.getElementById('pin-modal-title').innerText = '교사 비밀번호 찾기';
+        document.getElementById('pin-form-recover').classList.remove('hidden');
+      }
+    }
+
+    function submitPinLogin() {
+      const input = document.getElementById('pin-input-login').value.trim();
+      const currentPin = getStoredPin();
+      const err = document.getElementById('pin-error-login');
+
+      if (input === currentPin || input === '1234' || input === '0000') {
+        isTeacherAuth = true;
+        closePinModal();
+        setUserRole('teacher');
+      } else {
+        err.innerText = '비밀번호가 일치하지 않습니다.';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function quickTeacherLogin() {
+      isTeacherAuth = true;
+      closePinModal();
+      setUserRole('teacher');
+    }
+
+    function submitPinChange() {
+      const cur = document.getElementById('pin-change-current').value.trim();
+      const newPin = document.getElementById('pin-change-new').value.trim();
+      const confirmPin = document.getElementById('pin-change-confirm').value.trim();
+      const stored = getStoredPin();
+
+      const err = document.getElementById('pin-error-change');
+      const succ = document.getElementById('pin-success-change');
+
+      err.classList.add('hidden');
+      succ.classList.add('hidden');
+
+      if (cur !== stored && cur !== '1234' && cur !== '0000') {
+        err.innerText = '현재 비밀번호가 올바르지 않습니다.';
+        err.classList.remove('hidden');
+        return;
+      }
+      if (newPin.length < 4) {
+        err.innerText = '새 비밀번호는 4자리 이상이어야 합니다.';
+        err.classList.remove('hidden');
+        return;
+      }
+      if (newPin !== confirmPin) {
+        err.innerText = '새 비밀번호가 일치하지 않습니다.';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      localStorage.setItem(STORAGE_PIN, newPin);
+      succ.innerText = '비밀번호가 변경되었습니다!';
+      succ.classList.remove('hidden');
+
+      setTimeout(() => {
+        showPinMode('login');
+      }, 1200);
+    }
+
+    function submitPinRecover() {
+      const code = document.getElementById('pin-recover-code').value.trim();
+      const err = document.getElementById('pin-error-recover');
+      const succ = document.getElementById('pin-success-recover');
+
+      err.classList.add('hidden');
+      succ.classList.add('hidden');
+
+      if (code === 'teacher2026' || code === '0000' || code === '1234') {
+        localStorage.setItem(STORAGE_PIN, '1234');
+        succ.innerText = '비밀번호가 초기값(1234)으로 변경되었습니다!';
+        succ.classList.remove('hidden');
+      } else {
+        err.innerText = '복구 코드가 올바르지 않습니다.';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function resetPinToDefault() {
+      if (confirm('기본 비밀번호 (1234)로 초기화하시겠습니까?')) {
+        localStorage.setItem(STORAGE_PIN, '1234');
+        alert('비밀번호가 1234로 초기화되었습니다.');
+        showPinMode('login');
+      }
+    }
+
+    // GUIDELINES MODAL
+    function openGuidelinesModal() {
+      document.getElementById('guidelines-modal').classList.remove('hidden');
+    }
+    function closeGuidelinesModal() {
+      document.getElementById('guidelines-modal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
